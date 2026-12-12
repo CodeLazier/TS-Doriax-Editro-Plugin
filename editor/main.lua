@@ -286,7 +286,6 @@ local function draw()
     poll()
 
     state.project = UI.inputText("Project", state.project)
-    settings.cli = UI.inputText("CLI command", settings.cli)
     settings.editor = UI.inputText("Doriax editor (optional)", settings.editor)
     if UI.button("Detect editor") then
         local detected = detectEditor(state.project)
@@ -296,6 +295,11 @@ local function draw()
         else
             state.message = "Could not detect the editor. Set it manually."
         end
+    end
+
+    if UI.collapsingHeader("Advanced", false) then
+        settings.cli = UI.inputText("TSTL installer command", settings.cli)
+        UI.textDisabled("Fetched automatically by default; change only for development.")
     end
 
     settings.useLuaDir = UI.checkbox("Use scripts Lua directory", settings.useLuaDir)
@@ -342,7 +346,8 @@ local function draw()
     settings.build = UI.checkbox("Build after install", settings.build)
 
     UI.separator()
-    if UI.button("Generate TSTL workspace") then
+    UI.textDisabled("Installs the TSTL workspace automatically; no package setup is needed.")
+    if UI.button("Install TSTL environment") then
         startGeneration()
     end
     UI.sameLine()

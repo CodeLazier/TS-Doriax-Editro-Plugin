@@ -25,8 +25,10 @@ cd $env:APPDATA\Doriax\plugins
 git clone https://github.com/CodeLazier/TS-Doriax-Editro-Plugin.git TS-Doriax
 ```
 
-The scaffold installs this repository into the project by default. Trust the
-project when the editor asks; a project plugin only runs in trusted projects.
+The plugin is the entry point: clone it first, then use its window to install
+the TSTL workspace. The TSTL package is fetched automatically and does not need
+to be installed or configured by the user. Trust the project when the editor
+asks; a project plugin only runs in trusted projects.
 
 ## Use
 
@@ -41,12 +43,9 @@ When generation finishes, the editor Output window shows a prominent
 Configure:
 
 - **Project**: defaults to the open project.
-- **CLI command**: defaults to
-  `npx --yes github:CodeLazier/create-doriax-tstl`. This fetches the latest
-  standalone repository and keeps updates working without an npm release.
-  Point it at a local checkout while developing with
-  `node C:\path\to\doriax\tstl\scripts\create_project.mjs`; a custom command is
-  preserved.
+- **Advanced**: collapsed by default. The TSTL installer command defaults to
+  `npx --yes github:CodeLazier/TS-Doriax`; users normally never need to open
+  or edit it. Point it at a local checkout only while developing.
 - **Doriax editor**: auto-detected from the project's `.vscode/launch.json`
   when empty. **Detect editor** fills it again. Doriax's editor-extension API
   does not currently expose the running editor executable itself.
@@ -63,7 +62,7 @@ Configure:
   lldebugger support.
 - **Install dependencies** / **Build after install** (off by default).
 
-Press **Generate TSTL workspace**.
+Press **Install TSTL environment**. No npm package setup is required.
 
 Settings are stored in the private file:
 
