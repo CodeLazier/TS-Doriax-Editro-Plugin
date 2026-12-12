@@ -13,6 +13,7 @@ local settings = {
     cli = DEFAULT_CLI,
     editor = "",
     pm = "npm",
+    tsFolderName = "ts",
     useLuaDir = true,
     luaDir = "scripts",
     useAssetsDir = true,
@@ -24,6 +25,7 @@ local settings = {
 local state = {
     project = projectDefault,
     running = false,
+    tsFolder = "ts",
     message = "Configure the workspace and press Generate.",
     engineLuaDir = "",
     engineAssetsDir = "",
@@ -70,6 +72,7 @@ local function loadSettings()
         if key == "cli" then settings.cli = value
         elseif key == "editor" then settings.editor = value
         elseif key == "pm" then settings.pm = value
+        elseif key == "tsFolderName" then settings.tsFolderName = value
         elseif key == "useLuaDir" then settings.useLuaDir = value == "1"
         elseif key == "luaDir" then settings.luaDir = value
         elseif key == "useAssetsDir" then settings.useAssetsDir = value == "1"
@@ -88,6 +91,7 @@ local function saveSettings()
     file:write("cli=" .. settings.cli .. "\n")
     file:write("editor=" .. settings.editor .. "\n")
     file:write("pm=" .. settings.pm .. "\n")
+    file:write("tsFolderName=" .. settings.tsFolderName .. "\n")
     file:write("useLuaDir=" .. (settings.useLuaDir and "1" or "0") .. "\n")
     file:write("luaDir=" .. settings.luaDir .. "\n")
     file:write("useAssetsDir=" .. (settings.useAssetsDir and "1" or "0") .. "\n")
@@ -139,6 +143,16 @@ local function normalizeProjectDir(value)
         return nil
     end
     return dir
+end
+
+local function normalizeTsFolder(value)
+    local name = tostring(value or ""):match("^%s*(.-)%s*$")
+    if name == "" then return "ts" end
+    if name == "." or name == ".." or name:find("/", 1, true) or
+        name:find("\\", 1, true) or name:find(":", 1, true) then
+        return nil
+    end
+    return name
 end
 
 local function refreshSummary()
@@ -211,6 +225,7 @@ local function finish(code)
         Editor.log("============================================================")
         Editor.log(" TS-Doriax: TSTL environment created successfully")
         Editor.log(" Project: " .. state.project)
+        Editor.log(" TS project folder: " .. state.tsFolder)
         Editor.log(" Assets directory: " .. (state.engineAssetsDir ~= "" and state.engineAssetsDir or "(unchanged)"))
         Editor.log(" Lua directory: " .. (state.engineLuaDir ~= "" and state.engineLuaDir or "(unchanged)"))
         Editor.log(" Add TypeScript scripts under: " .. state.project .. "/tstl/src")
@@ -247,8 +262,14 @@ local function startGeneration()
     if not configureProjectDirectories() then
         return
     end
+    local tsFolder = normalizeTsFolder(settings.tsFolderName)
+    if not tsFolder then
+        state.message = "TS project folder name must be a single folder name."
+        return
+    end
 
     saveSettings()
+    state.tsFolder = tsFolder
     state.logText = ""
     state.message = "Running TSTL setup..."
     state.running = true
@@ -257,6 +278,7 @@ local function startGeneration()
     local args = {
         settings.cli,
         "--project", quote(state.project),
+        "--ts-folder", quote(tsFolder),
         "--lua-dir", quote(outputLuaDir),
     }
     if settings.editor ~= "" then
@@ -302,6 +324,14 @@ local function draw()
     poll()
 
     state.project = UI.inputText("Project", state.project)
+    settings.tsFolderName = UI.inputText("TS project folder name", settings.tsFolderName)
+    local tsFolder = normalizeTsFolder(settings.tsFolderName)
+    if tsFolder then
+        UI.textDisabled("TS workspace: " .. state.project .. "/" .. tsFolder)
+        UI.textDisabled("The folder name only changes the directory; it does not affect functionality.")
+    else
+        UI.textWrapped("TS project folder name must be a single folder name.")
+    end
     settings.editor = UI.inputText("Doriax editor (optional)", settings.editor)
     if UI.button("Detect editor") then
         local detected = detectEditor(state.project)

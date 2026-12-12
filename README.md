@@ -1,4 +1,4 @@
-# TS-Doriax editor extension
+﻿# TS-Doriax editor extension
 
 Doriax editor extension that creates a TSTL workspace from a **Plugins** menu
 window.
@@ -38,12 +38,14 @@ Plugins → TS-Doriax
 
 The folder and UI name is `TS-Doriax`. The descriptor name is `TS_Doriax`.
 When generation finishes, the editor Output window shows a prominent
-`TS-Doriax: TSTL environment created successfully` banner with the assets and
-Lua directories.
+`TS-Doriax: TSTL environment created successfully` banner with the TS project
+folder, assets directory and Lua directory.
 
 Configure:
 
 - **Project**: defaults to the open project.
+- **TS project folder name**: default `ts`. It only changes the generated
+  workspace directory name; it does not affect TSTL behavior.
 - **Advanced**: collapsed by default. The TSTL installer command defaults to
   `npx --yes github:CodeLazier/TS-Doriax`; users normally never need to open
   or edit it. Point it at a local checkout only while developing.
@@ -61,15 +63,15 @@ Configure:
   unchanged. If this editor build lacks that action, the window displays a
   message telling you to set the Lua directory manually.
 - **Lua directory**: editable path, default `scripts`.
-
-Keeping assets and scripts in their own directories prevents the `tstl/`
-translation sources from being picked up by an export whose assets root is the
-project root.
 - **Package manager**: npm, pnpm, yarn or bun. Install and build commands are
   derived automatically; there are no manual command fields.
 - **Source maps**: enables `sourceMap` / `sourceMapTraceback` for future
   lldebugger support.
 - **Install dependencies** / **Build after install** (off by default).
+
+Keeping assets and scripts in their own directories prevents the `ts/`
+translation sources from being picked up by an export whose assets root is the
+project root.
 
 Press **Install TSTL environment**. No npm package setup is required.
 
