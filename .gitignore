@@ -1,0 +1,7 @@
+﻿node_modules/
+*.tgz
+.ts-doriax.settings
+.ts-doriax.done
+.ts-doriax-runner.bat
+.ts-doriax-runner.sh
+ts-doriax.log
