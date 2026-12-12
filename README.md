@@ -1,4 +1,4 @@
-﻿# TS-Doriax editor extension
+# TS-Doriax editor extension
 
 Doriax editor extension that creates a TSTL workspace from a **Plugins** menu
 window.
@@ -54,11 +54,11 @@ Configure:
   does not currently expose the running editor executable itself.
 - **Use assets directory**: checked by default. The plugin calls
   `set_project_asset_dirs` with `assets_dir = assets`, creates the directory
-  when missing, and points the engine assets root there.
+  when missing, and points the engine assets root there. The plugin also creates the directory itself when the editor action returns early because the root is already configured.
 - **Assets directory**: editable path, default `assets`.
 - **Use scripts Lua directory**: checked by default. The plugin calls the
   editor action `set_project_asset_dirs` with `lua_dir = scripts`, creates the
-  directory when missing, and writes generated Lua there. Uncheck it to write
+  directory when missing, and writes generated Lua there. It also verifies and creates the directory when the editor action is a no-op. Uncheck it to write
   to the project root instead; the project Lua directory is then left
   unchanged. If this editor build lacks that action, the window displays a
   message telling you to set the Lua directory manually.

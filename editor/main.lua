@@ -174,6 +174,15 @@ local function checkProjectDirsAction()
     return false
 end
 
+local function ensureDirectory(path)
+    if path == "" or path == "." then return end
+    if isWindows() then
+        os.execute("if not exist " .. quote(path) .. " mkdir " .. quote(path) .. " >nul 2>nul")
+    else
+        os.execute("mkdir -p " .. quote(path))
+    end
+end
+
 local function configureProjectDirectories()
     local outputLuaDir = normalizeProjectDir(settings.luaDir)
     local outputAssetsDir = normalizeProjectDir(settings.assetsDir)
@@ -204,6 +213,12 @@ local function configureProjectDirectories()
         end
         state.engineLuaDir = tostring(result.lua_dir or state.engineLuaDir)
         state.engineAssetsDir = tostring(result.assets_dir or state.engineAssetsDir)
+        if settings.useLuaDir then
+            ensureDirectory(state.project .. "/" .. outputLuaDir)
+        end
+        if settings.useAssetsDir then
+            ensureDirectory(state.project .. "/" .. outputAssetsDir)
+        end
         state.message = "Project directories set: assets=" .. state.engineAssetsDir ..
             ", lua=" .. state.engineLuaDir .. "."
     else
