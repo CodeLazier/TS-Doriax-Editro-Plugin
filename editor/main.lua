@@ -9,19 +9,22 @@ local packageManagers = {
     { id = "yarn", label = "yarn" },
     { id = "bun",  label = "bun" },
 }
-local settings = {
-    cli = DEFAULT_CLI,
-    editor = "",
-    pm = "npm",
-    tsFolderName = "ts",
-    useLuaDir = true,
-    luaDir = "scripts",
-    useAssetsDir = true,
-    assetsDir = "assets",
-    debugEnabled = false,
-    install = true,
-    build = false,
-}
+local function defaultSettings()
+    return {
+        cli = DEFAULT_CLI,
+        editor = "",
+        pm = "npm",
+        tsFolderName = "ts",
+        useLuaDir = true,
+        luaDir = "scripts",
+        useAssetsDir = true,
+        assetsDir = "assets",
+        debugEnabled = false,
+        install = true,
+        build = false,
+    }
+end
+local settings = defaultSettings()
 local state = {
     project = projectDefault,
     running = false,
@@ -432,9 +435,11 @@ local function draw()
         startGeneration()
     end
     UI.sameLine()
-    if UI.button("Reload settings") then
-        loadSettings()
-        state.message = "Settings reloaded."
+    if UI.button("Reset settings") then
+        settings = defaultSettings()
+        settings.editor = detectEditor(state.project)
+        saveSettings()
+        state.message = "Settings reset to defaults."
     end
 
     UI.separator()

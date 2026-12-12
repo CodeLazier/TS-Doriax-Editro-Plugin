@@ -75,6 +75,8 @@ project root.
 
 Press **Install TSTL environment**. No npm package setup is required.
 
+**Reset settings** restores the defaults (including `ts`, `scripts`, `assets` and the GitHub installer command) and saves them.
+
 Settings are stored in the private file:
 
 ```text
