@@ -15,6 +15,8 @@ local settings = {
     pm = "npm",
     useLuaDir = true,
     luaDir = "scripts",
+    useAssetsDir = true,
+    assetsDir = "assets",
     debugEnabled = false,
     install = true,
     build = false,
@@ -24,7 +26,8 @@ local state = {
     running = false,
     message = "Configure the workspace and press Generate.",
     engineLuaDir = "",
-    canSetLuaDir = true,
+    engineAssetsDir = "",
+    canSetProjectDirs = true,
     logText = "",
     logPath = pluginPath .. "/ts-doriax.log",
     donePath = pluginPath .. "/.ts-doriax.done",
@@ -69,6 +72,8 @@ local function loadSettings()
         elseif key == "pm" then settings.pm = value
         elseif key == "useLuaDir" then settings.useLuaDir = value == "1"
         elseif key == "luaDir" then settings.luaDir = value
+        elseif key == "useAssetsDir" then settings.useAssetsDir = value == "1"
+        elseif key == "assetsDir" then settings.assetsDir = value
         elseif key == "debug" then settings.debugEnabled = value == "1"
         elseif key == "install" then settings.install = value == "1"
         elseif key == "build" then settings.build = value == "1"
@@ -85,6 +90,8 @@ local function saveSettings()
     file:write("pm=" .. settings.pm .. "\n")
     file:write("useLuaDir=" .. (settings.useLuaDir and "1" or "0") .. "\n")
     file:write("luaDir=" .. settings.luaDir .. "\n")
+    file:write("useAssetsDir=" .. (settings.useAssetsDir and "1" or "0") .. "\n")
+    file:write("assetsDir=" .. settings.assetsDir .. "\n")
     file:write("debug=" .. (settings.debugEnabled and "1" or "0") .. "\n")
     file:write("install=" .. (settings.install and "1" or "0") .. "\n")
     file:write("build=" .. (settings.build and "1" or "0") .. "\n")
@@ -124,7 +131,7 @@ local function detectEditor(projectPath)
     return ""
 end
 
-local function normalizeLuaDir(value)
+local function normalizeProjectDir(value)
     local dir = tostring(value or ""):gsub("\\", "/"):match("^%s*(.-)%s*$")
     dir = dir:gsub("^%./", ""):gsub("/+$", "")
     if dir == "" or dir == "." then return "." end
@@ -138,10 +145,11 @@ local function refreshSummary()
     local result = Editor.call("get_project_summary")
     if result and type(result) == "table" then
         state.engineLuaDir = tostring(result.lua_dir or "")
+        state.engineAssetsDir = tostring(result.assets_dir or "")
     end
 end
 
-local function checkLuaDirAction()
+local function checkProjectDirsAction()
     local ok, tools = pcall(Editor.tools)
     if not ok or type(tools) ~= "table" then return true end
     for _, tool in ipairs(tools) do
@@ -152,34 +160,41 @@ local function checkLuaDirAction()
     return false
 end
 
-local function configureLuaDirectory()
-    local outputDir = normalizeLuaDir(settings.luaDir)
-    if not outputDir then
+local function configureProjectDirectories()
+    local outputLuaDir = normalizeProjectDir(settings.luaDir)
+    local outputAssetsDir = normalizeProjectDir(settings.assetsDir)
+    if settings.useLuaDir and not outputLuaDir then
         state.message = "Lua directory must be a relative path inside the project."
         return false
     end
+    if settings.useAssetsDir and not outputAssetsDir then
+        state.message = "Assets directory must be a relative path inside the project."
+        return false
+    end
 
-    if settings.useLuaDir then
-        if not state.canSetLuaDir then
-            state.message = "This editor build cannot set the project Lua directory. Set Project Settings > Directories > Lua directory to " ..
-                outputDir .. " manually."
+    local changes = {}
+    if settings.useLuaDir then changes.lua_dir = outputLuaDir end
+    if settings.useAssetsDir then changes.assets_dir = outputAssetsDir end
+
+    if next(changes) then
+        if not state.canSetProjectDirs then
+            state.message = "This editor build cannot set project directories. Set Project Settings > Directories manually."
             return false
         end
-        local result, message = Editor.call("set_project_asset_dirs", {
-            lua_dir = outputDir,
-        })
+        local result, message = Editor.call("set_project_asset_dirs", changes)
         if not result then
-            state.message = "Could not set the project Lua directory: " ..
+            state.message = "Could not set the project directories: " ..
                 tostring(message) ..
-                " Set Project Settings > Directories > Lua directory to " ..
-                outputDir .. " manually."
+                " Set Project Settings > Directories manually."
             return false
         end
-        state.engineLuaDir = tostring(result.lua_dir or outputDir)
-        state.message = "Project Lua directory set to " .. state.engineLuaDir .. "."
+        state.engineLuaDir = tostring(result.lua_dir or state.engineLuaDir)
+        state.engineAssetsDir = tostring(result.assets_dir or state.engineAssetsDir)
+        state.message = "Project directories set: assets=" .. state.engineAssetsDir ..
+            ", lua=" .. state.engineLuaDir .. "."
     else
         refreshSummary()
-        state.message = "Output goes to the project root. Project Lua directory is unchanged."
+        state.message = "Output goes to the project root. Project directories are unchanged."
     end
     return true
 end
@@ -196,6 +211,7 @@ local function finish(code)
         Editor.log("============================================================")
         Editor.log(" TS-Doriax: TSTL environment created successfully")
         Editor.log(" Project: " .. state.project)
+        Editor.log(" Assets directory: " .. (state.engineAssetsDir ~= "" and state.engineAssetsDir or "(unchanged)"))
         Editor.log(" Lua directory: " .. (state.engineLuaDir ~= "" and state.engineLuaDir or "(unchanged)"))
         Editor.log(" Add TypeScript scripts under: " .. state.project .. "/tstl/src")
         Editor.log("============================================================")
@@ -228,7 +244,7 @@ local function startGeneration()
         state.message = "CLI command is empty."
         return
     end
-    if not configureLuaDirectory() then
+    if not configureProjectDirectories() then
         return
     end
 
@@ -237,7 +253,7 @@ local function startGeneration()
     state.message = "Running TSTL setup..."
     state.running = true
 
-    local outputLuaDir = settings.useLuaDir and normalizeLuaDir(settings.luaDir) or "."
+    local outputLuaDir = settings.useLuaDir and normalizeProjectDir(settings.luaDir) or "."
     local args = {
         settings.cli,
         "--project", quote(state.project),
@@ -302,23 +318,42 @@ local function draw()
         UI.textDisabled("Fetched automatically by default; change only for development.")
     end
 
+    settings.useAssetsDir = UI.checkbox("Use assets directory", settings.useAssetsDir)
+    if settings.useAssetsDir then
+        settings.assetsDir = UI.inputText("Assets directory", settings.assetsDir)
+        local outputDir = normalizeProjectDir(settings.assetsDir)
+        if outputDir then
+            UI.textDisabled("Output: " .. state.project .. "/" .. (outputDir == "." and "" or outputDir))
+        else
+            UI.textWrapped("Assets directory must be a relative path inside the project.")
+        end
+    end
+
     settings.useLuaDir = UI.checkbox("Use scripts Lua directory", settings.useLuaDir)
     if settings.useLuaDir then
         settings.luaDir = UI.inputText("Lua directory", settings.luaDir)
-        local outputDir = normalizeLuaDir(settings.luaDir)
+        local outputDir = normalizeProjectDir(settings.luaDir)
         if outputDir then
             UI.textDisabled("Output: " .. state.project .. "/" .. (outputDir == "." and "" or outputDir))
-            UI.textDisabled("The editor creates this directory when missing.")
-            if state.canSetLuaDir then
-                UI.textDisabled("Project Lua directory can be set by this editor.")
-            else
-                UI.textWrapped("This editor build cannot set the project Lua directory. Set Project Settings > Directories > Lua directory manually.")
+            UI.textDisabled("The editor creates missing directories.")
+            if not state.canSetProjectDirs then
+                UI.textWrapped("This editor build cannot set project directories. Set Project Settings > Directories manually.")
             end
         else
             UI.textWrapped("Lua directory must be a relative path inside the project.")
         end
     else
-        UI.textDisabled("Output: project root. Engine Lua directory is not changed.")
+        UI.textDisabled("Lua output goes to the project root. Engine Lua directory is not changed.")
+    end
+
+    UI.textDisabled("Keeping assets and scripts in their own folders prevents tstl sources from being exported into the final build.")
+    if state.engineAssetsDir ~= "" then
+        UI.textDisabled("Engine assets directory: " .. state.engineAssetsDir)
+        if not settings.useAssetsDir and state.engineAssetsDir ~= "." then
+            UI.textWrapped("Warning: assets at the project root can include tstl/ in exports.")
+        end
+    else
+        UI.textDisabled("Engine assets directory: unknown")
     end
     if state.engineLuaDir ~= "" then
         UI.textDisabled("Engine Lua directory: " .. state.engineLuaDir)
@@ -370,7 +405,7 @@ end
 
 loadSettings()
 refreshSummary()
-state.canSetLuaDir = checkLuaDirAction()
+state.canSetProjectDirs = checkProjectDirsAction()
 if isOldRegistryCli(settings.cli) then
     settings.cli = DEFAULT_CLI
 end

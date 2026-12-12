@@ -38,7 +38,8 @@ Plugins → TS-Doriax
 
 The folder and UI name is `TS-Doriax`. The descriptor name is `TS_Doriax`.
 When generation finishes, the editor Output window shows a prominent
-`TS-Doriax: TSTL environment created successfully` banner.
+`TS-Doriax: TSTL environment created successfully` banner with the assets and
+Lua directories.
 
 Configure:
 
@@ -49,6 +50,10 @@ Configure:
 - **Doriax editor**: auto-detected from the project's `.vscode/launch.json`
   when empty. **Detect editor** fills it again. Doriax's editor-extension API
   does not currently expose the running editor executable itself.
+- **Use assets directory**: checked by default. The plugin calls
+  `set_project_asset_dirs` with `assets_dir = assets`, creates the directory
+  when missing, and points the engine assets root there.
+- **Assets directory**: editable path, default `assets`.
 - **Use scripts Lua directory**: checked by default. The plugin calls the
   editor action `set_project_asset_dirs` with `lua_dir = scripts`, creates the
   directory when missing, and writes generated Lua there. Uncheck it to write
@@ -56,6 +61,10 @@ Configure:
   unchanged. If this editor build lacks that action, the window displays a
   message telling you to set the Lua directory manually.
 - **Lua directory**: editable path, default `scripts`.
+
+Keeping assets and scripts in their own directories prevents the `tstl/`
+translation sources from being picked up by an export whose assets root is the
+project root.
 - **Package manager**: npm, pnpm, yarn or bun. Install and build commands are
   derived automatically; there are no manual command fields.
 - **Source maps**: enables `sourceMap` / `sourceMapTraceback` for future
