@@ -322,6 +322,7 @@ local function startGeneration()
         runner:write("cd /d " .. quote(state.project) .. "\r\n")
         runner:write("call " .. command .. " > " .. quote(state.logPath) .. " 2>&1\r\n")
         runner:write("echo %ERRORLEVEL% > " .. quote(state.donePath) .. "\r\n")
+        runner:write("exit\r\n")
         runner:close()
         os.execute('start "" /b ' .. quote(state.runnerPath))
     else

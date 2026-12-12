@@ -82,7 +82,7 @@ plugins/TS-Doriax/.ts-doriax.settings
 ```
 
 The command runs in the background and its output is shown in the window. The
-editor stays responsive.
+editor stays responsive. On Windows, the temporary cmd window closes itself after the installation finishes.
 
 ## Safety
 
