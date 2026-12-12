@@ -431,7 +431,7 @@ local function draw()
 
     UI.separator()
     UI.textDisabled("Installs the TSTL workspace automatically; no package setup is needed.")
-    if UI.button("Install TSTL environment") then
+    if UI.button("Install TS dev environment") then
         startGeneration()
     end
     UI.sameLine()

@@ -73,7 +73,7 @@ Keeping assets and scripts in their own directories prevents the `ts/`
 translation sources from being picked up by an export whose assets root is the
 project root.
 
-Press **Install TSTL environment**. No npm package setup is required.
+Press **Install TS dev environment**. No npm package setup is required.
 
 **Reset settings** restores the defaults (including `ts`, `scripts`, `assets` and the GitHub installer command) and saves them.
 
